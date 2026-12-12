@@ -1,116 +1,115 @@
-# <div align="center">
+# NetVanguard
 
-# 
+NetVanguard is a Python command-line and interactive terminal tool for authorized network reconnaissance and web security posture checks. It combines target resolution, DNS and email-security inspection, passive Certificate Transparency discovery, TCP port and banner scanning, TLS certificate inspection, HTTP security-header auditing, and report export in one Rich-powered interface.
 
-# \# 🛡️ NETVANGUARD (`netvanguard`)
+> **Authorized use only:** Run NetVanguard against systems you own, local labs, or targets for which you have explicit written permission. Do not use it for unauthorized scanning.
 
-# 
+![NetVanguard terminal preview](screenshots/output.png)
 
-# \*\*Modular Network \& Web Reconnaissance • Attack Surface \& Security Posture CLI Suite\*\*
+## Capabilities
 
-# 
+The implementation is organized into focused modules:
 
-# \[!\[Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge\&logo=python\&logoColor=white)](https://www.python.org/)
+- **Target resolution** (`modules/target.py`): normalizes a domain, URL, host, or IP input; resolves IPv4 and IPv6 addresses; attempts reverse DNS; and measures TCP reachability latency.
+- **DNS and mail posture** (`modules/dns_enum.py`): queries `A`, `AAAA`, `CNAME`, `MX`, `NS`, `SOA`, and `TXT` records and evaluates SPF and DMARC policy indicators.
+- **Passive subdomain discovery** (`modules/subdomains.py`): queries Certificate Transparency results from `crt.sh` and optionally resolves discovered hosts to IPv4 addresses.
+- **TCP ports and banners** (`modules/port_scanner.py`): scans the built-in `top20` or `top100` port sets, or a user-supplied list/range, using worker threads and performs limited service/banner inspection.
+- **TLS audit** (`modules/tls_audit.py`): inspects the negotiated protocol, cipher, certificate subject and issuer, SANs, and certificate expiration.
+- **HTTP and web audit** (`modules/web_audit.py`): follows the HTTP-to-HTTPS redirect path, checks selected security headers, reviews cookie flags, identifies a few exposed technology indicators, and checks common metadata files.
+- **Terminal UI and reporting** (`modules/ui.py`, `modules/reporter.py`): renders Rich tables and progress output, calculates a 0–100 posture score, and exports JSON, Markdown, or standalone HTML reports.
 
-# \[!\[Terminal UI](https://img.shields.io/badge/Terminal%20UI-Rich-FFAA00?style=for-the-badge)](https://github.com/Textualize/rich)
+## Requirements
 
-# \[!\[Author](https://img.shields.io/badge/Author-@MrMohsinRaza-00B4D8?style=for-the-badge\&logo=github)](https://github.com/MrMohsinRaza)
+- Python 3.10 or newer
+- Network access for DNS, Certificate Transparency, and HTTP/TLS checks as applicable to the target
 
-# \[!\[License](https://img.shields.io/badge/License-MIT-00C853?style=for-the-badge)](LICENSE)
+Runtime dependencies are pinned in [`requirements.txt`](requirements.txt): Rich, dnspython, requests, and urllib3.
 
-# 
+## Installation
 
-# \*Built for cybersecurity learners, networking explorers, SOC/offensive security enthusiasts, and authorized lab or bug bounty workflows.\*
+```bash
+git clone https://github.com/mrmohsinraza/netvanguard.git
+cd netvanguard
 
-# 
+python3 -m venv .venv
+source .venv/bin/activate       # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-# </div>
+## Usage
 
-# 
+Running the script without a subcommand opens the interactive profile menu:
 
-# \---
+```bash
+python netvanguard.py
+```
 
-# 
+For scripted use, run the `scan` subcommand with a target. Non-interactive scans require the explicit authorization acknowledgement:
 
-# \## 📸 Terminal Preview
+```bash
+python netvanguard.py scan example.com --accept-terms
+```
 
-# 
+### Scan profiles
 
-# Scroll down to see a live snapshot of \*\*NetVanguard\*\* in action:
+The `--profile` option selects which checks run:
 
-# 
+| Profile | Included checks |
+| --- | --- |
+| `full` | DNS, passive CT subdomains, TCP ports, TLS, and HTTP/web audit |
+| `web` | DNS, TLS, and HTTP/web audit |
+| `network` | DNS, TCP ports, and TLS |
+| `recon` | DNS, passive CT subdomains, and TCP ports |
 
-# !\[NetVanguard Terminal Output](screenshots/output.png)
+Example commands:
 
-# 
+```bash
+# Use the default full profile and the built-in top-20 ports.
+python netvanguard.py scan example.com --profile full --accept-terms
 
-# \---
+# Scan a custom port list and disable the animated banner.
+python netvanguard.py scan 192.0.2.10 \
+  --ports 22,80,443,8000-8010 \
+  --no-anim \
+  --accept-terms
 
-# 
+# Export JSON, Markdown, and HTML reports to reports/.
+python netvanguard.py scan example.com --export all --accept-terms
+```
 
-# \## ⚡ What NetVanguard Does
+Available scan options are exposed by:
 
-# 
+```bash
+python netvanguard.py scan --help
+```
 
-# NetVanguard combines networking reconnaissance, DNS/email posture analysis, passive Certificate Transparency discovery, multi-threaded port \& banner inspection, SSL/TLS auditing, and HTTP security header checks into a clean terminal dashboard with a \*\*0–100 Security Posture Scorecard\*\*.
+## Project structure
 
-# 
+```text
+.
+├── netvanguard.py          # CLI entrypoint and interactive menu
+├── modules/
+│   ├── target.py           # Input normalization and reachability
+│   ├── dns_enum.py         # DNS, SPF, and DMARC checks
+│   ├── subdomains.py       # Passive CT subdomain discovery
+│   ├── port_scanner.py     # Concurrent TCP scanning and banners
+│   ├── tls_audit.py        # TLS and certificate inspection
+│   ├── web_audit.py        # HTTP and security-header checks
+│   ├── reporter.py         # Scorecard and report exports
+│   └── ui.py               # Rich terminal presentation
+├── screenshots/output.png  # Terminal preview
+├── requirements.txt
+├── LICENSE
+└── .gitignore
+```
 
-# | Module / Capability | What It Checks \& Produces | Why It Matters |
+## Reports and scope
 
-# | :--- | :--- | :--- |
+Reports are written to `reports/` when `--export` is set to `json`, `md`, `html`, `all`, or a comma-separated selection. The scanner uses network requests, DNS queries, TCP connections, TLS handshakes, and passive Certificate Transparency data according to the selected profile and target.
 
-# | \*\*🎯 Target Resolution\*\* | Normalizes URLs/hosts, resolves \*\*IPv4 / IPv6\*\*, checks Reverse DNS (`PTR`), and measures TCP latency. | Establishes host reachability, addressing, and network baseline quickly. |
+The authorization prompt and `--accept-terms` flag are reminders to stay within an approved scope; they are not a substitute for permission, a written testing agreement, or local law.
 
-# | \*\*🌐 DNS \& Mail Posture\*\* | Enumerates `A`, `AAAA`, `CNAME`, `MX`, `NS`, `SOA`, and `TXT` records; evaluates \*\*SPF\*\* and \*\*DMARC\*\* policies. | Reveals DNS footprint and checks email spoofing/enforcement posture. |
+## License
 
-# | \*\*🔎 CT Subdomains\*\* | Passively queries Certificate Transparency (`crt.sh`) logs and resolves live IPv4 addresses for discovered hosts. | Maps external subdomains quietly without noisy active brute-forcing. |
-
-# | \*\*🔌 TCP Ports \& Banners\*\* | Scans `top20`, `top100`, or custom port ranges using worker threads and grabs service banners. | Identifies exposed services (`80`, `443`, `8080`, etc.) and software banners. |
-
-# | \*\*🔐 SSL/TLS Audit\*\* | Inspects TLS protocol version, cipher suite, Subject/Issuer, SANs, and certificate expiration days. | Flags outdated TLS protocols or expiring/invalid certificates. |
-
-# | \*\*🛡️ HTTP \& Web Audit\*\* | Traces HTTP-to-HTTPS redirects, audits security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), checks cookie flags, and inspects `robots.txt` / `security.txt`. | Highlights web hardening gaps and browser defense posture clearly. |
-
-# | \*\*📊 Reports \& Scorecard\*\* | Computes a \*\*0–100\*\* posture grade (`A`–`D`) and exports \*\*JSON\*\*, \*\*Markdown\*\*, and \*\*Dark-Mode HTML\*\* reports into `reports/`. | Makes findings easy to review, save, and present. |
-
-# 
-
-# \---
-
-# 
-
-# \## 🧭 Scan Profiles
-
-# 
-
-# \* \*\*`\[1]` Full Suite (`--profile full`):\*\* Runs DNS, CT Subdomains, TCP Ports, TLS, and HTTP/Headers for a complete audit.
-
-# \* \*\*`\[2]` Web \& TLS Posture (`--profile web`):\*\* Focuses on DNS, TLS certificates, redirects, security headers, and cookies.
-
-# \* \*\*`\[3]` Network \& Ports (`--profile network`):\*\* Focuses on DNS, multi-threaded TCP port/banner scanning, and TLS.
-
-# \* \*\*`\[4]` Recon \& Subdomains (`--profile recon`):\*\* Focuses on DNS, passive CT subdomain discovery, and TCP ports.
-
-# 
-
-# \---
-
-# 
-
-# \## 🚀 Quick Start
-
-# 
-
-# ```bash
-
-# git clone \[https://github.com/MrMohsinRaza/netvanguard.git](https://github.com/MrMohsinRaza/netvanguard.git)
-
-# cd netvanguard
-
-# python3 -m venv .venv
-
-# source .venv/bin/activate   # Windows: .venv\\Scripts\\activate
-
-# pip install -r requirements.txt
-
+NetVanguard is released under the MIT License. See [`LICENSE`](LICENSE) for the full text.
