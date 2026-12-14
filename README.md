@@ -4,7 +4,7 @@ NetVanguard is a Python command-line and interactive terminal tool for authorize
 
 > **Authorized use only:** Run NetVanguard against systems you own, local labs, or targets for which you have explicit written permission. Do not use it for unauthorized scanning.
 
-![NetVanguard terminal preview](./screenshots/output.png)
+![NetVanguard terminal preview](https://raw.githubusercontent.com/mrmohsinraza/netvanguard/main/screenshots/output.png?v=d1d0d0e56d460a23934711d9195b0605dadd74fa)
 
 ## Capabilities
 
